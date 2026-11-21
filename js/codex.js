@@ -55,8 +55,11 @@ const lifespan = e => {
 const SORTS = { az: "A to Z", za: "Z to A", recent: "Recently changed", added: "Newest in the codex", born: "Oldest first (in the world)",
   young: "Youngest first (in the world)", story: "Order of appearance in the story", linked: "Most connected" };
 try { Object.assign(CODEX, JSON.parse(localStorage.getItem("moth_codex_view") || "{}")); } catch {}
-const keepCodexView = () => { try { localStorage.setItem("moth_codex_view", JSON.stringify({ sort: CODEX.sort, group: CODEX.group })); } catch {} };
-const GROUPABLE = new Set(["choice", "yesno", "link", "links"]);
+const keepCodexView = () => { try { localStorage.setItem("moth_codex_view", JSON.stringify({ sort: CODEX.sort, group: CODEX.group, desc: CODEX.desc })); } catch {} };
+const GROUPABLE = new Set(["choice", "yesno", "link", "links", "list", "text"]);
+// every field with a value short enough to put in order
+const SORTABLE = new Set(["choice", "number", "text", "list", "date", "yesno", "link", "links"]);
+const SORT_HOW = { choice: "in the choices' order", number: "highest first", text: "A to Z", list: "A to Z", date: "earliest first", yesno: "yes first", link: "A to Z", links: "A to Z" };
 // the fields worth grouping or ordering by, by name, across the kinds in view
 function codexFields(kinds, types) {
   const out = new Map();
@@ -75,6 +78,8 @@ function groupVals(e, n) {
   if (!f || isEmptyVal(v) && f.type !== "yesno") return [];
   if (f.type === "yesno") return [v ? "Yes" : "No"];
   if (f.type === "link" || f.type === "links") return (Array.isArray(v) ? v : [v]).filter(id => byId(DB.entries, id)).map(id => "e:" + id);
+  if (f.type === "list") return [...new Set(String(v).split("\n").map(x => x.trim()).filter(Boolean))];
+  if (f.type === "text") return [String(v).trim()];
   return [String(v)];
 }
 // where each entry first turns up in the story, in reading order: a chapter's
@@ -92,6 +97,33 @@ function storyOrder() {
     return first;
   });
 }
+/* by a field: choices in their listed order, numbers highest first, dates
+   earliest first, yes before no, and text, lists and links A to Z (lists by
+   their first line, links by the name of what they link to). Entries
+   without a value always come last, whichever way round. */
+function fieldSorter(n) {
+  const nat = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+  const key = e => {
+    const f = fieldOf(e, n), v = f && e.fields?.[f.id];
+    if (!f || (isEmptyVal(v) && f.type !== "yesno") || v == null) return null;
+    switch (f.type) {
+      case "number": { const x = parseFloat(v); return isNaN(x) ? null : -x; }
+      case "choice": { const i = (f.opts || []).indexOf(v); return i < 0 ? 999 : i; }
+      case "date": return v && typeof v === "object" ? dateKey(v) : null;
+      case "yesno": return v ? 0 : 1;
+      case "link": case "links": { const t = (Array.isArray(v) ? v : [v]).map(id => byId(DB.entries, id)?.name).filter(Boolean).sort(nat)[0]; return t ?? null; }
+      case "list": return String(v).split("\n").map(x => x.trim()).find(Boolean) ?? null;
+      default: return String(v).trim() || null;
+    }
+  };
+  const dir = CODEX.desc ? -1 : 1;
+  return (a, b) => {
+    const x = key(a), y = key(b);
+    if (x === null || y === null) return x === y ? a.name.localeCompare(b.name) : x === null ? 1 : -1;
+    const c = typeof x === "number" && typeof y === "number" ? x - y : nat(String(x), String(y));
+    return c * dir || a.name.localeCompare(b.name);
+  };
+}
 function codexSorter(sort) {
   const byName = (a, b) => a.name.localeCompare(b.name);
   const life = (a, b, dir) => { const x = dateKey(a.start), y = dateKey(b.start); return x === y ? byName(a, b) : x === -Infinity ? 1 : y === -Infinity ? -1 : (x - y) * dir; };
@@ -102,20 +134,18 @@ function codexSorter(sort) {
   if (sort === "young") return (a, b) => life(a, b, -1);
   if (sort === "story") { const o = storyOrder(); return (a, b) => (o.get(a.id) ?? Infinity) - (o.get(b.id) ?? Infinity) || byName(a, b); }
   if (sort === "linked") { const n = e => backlinks("e", e.id).length + relsOf(e).length; return (a, b) => n(b) - n(a) || byName(a, b); }
-  if (sort?.startsWith("f:")) {
-    // by a choice field, in the order its choices are listed; then by a number field, highest first
-    const n = sort.slice(2);
-    const rank = e => { const f = fieldOf(e, n), v = f && e.fields?.[f.id]; if (!f || isEmptyVal(v)) return Infinity; return f.type === "number" ? -(+v || 0) : (f.opts || []).indexOf(v) + 1 || 999; };
-    return (a, b) => rank(a) - rank(b) || byName(a, b);
-  }
+  if (sort?.startsWith("f:")) return fieldSorter(sort.slice(2));
   return byName;
 }
+// the ⇅ button: the same order, the other way round (blanks stay last)
+const codexOrder = sort => codexSorter(sort);
+ACT.codexDir = () => { CODEX.desc = !CODEX.desc; keepCodexView(); rerender(); };
 addRoute("codex", "codex", kind => {
   if (kind !== undefined) CODEX.kind = kind;
   CODEX.sort ||= "az";
   const q = norm(CODEX.q);
   const inView = CODEX.kind ? DB.kinds.filter(k => k.id === CODEX.kind) : DB.kinds;
-  const groupFields = codexFields(inView, GROUPABLE), sortFields = codexFields(inView, new Set(["choice", "number"]));
+  const groupFields = codexFields(inView, GROUPABLE), sortFields = codexFields(inView, SORTABLE);
   if (CODEX.sort.startsWith("f:") && !sortFields.some(([n]) => "f:" + n === CODEX.sort)) CODEX.sort = "az";
   let group = CODEX.group || "kind";
   if (group.startsWith("f:") && !groupFields.some(([n]) => "f:" + n === group)) group = "kind";
@@ -124,7 +154,7 @@ addRoute("codex", "codex", kind => {
     (!CODEX.kind || e.kind === CODEX.kind) &&
     (!CODEX.tag || (e.tags || []).includes(CODEX.tag)) &&
     (!q || [e.name, ...(e.aliases || []), e.summary, ...(e.tags || [])].some(s => norm(s).includes(q)))
-  ).sort(codexSorter(CODEX.sort));
+  ).sort(codexOrder(CODEX.sort));
   const counts = k => DB.entries.filter(e => e.kind === k).length;
   // groups: [heading html, entries]
   let groups, groupHint = "";
@@ -140,7 +170,9 @@ addRoute("codex", "codex", kind => {
   } else if (group.startsWith("f:")) {
     const n = group.slice(2), info = groupFields.find(([x]) => x === n)[1];
     const vals = new Map();
-    for (const e of list) for (const v of groupVals(e, n)) (vals.get(v) || vals.set(v, []).get(v)).push(e);
+    // "Caves" and "caves" are one group, under the spelling seen first
+    const spell = new Map(), one = v => v.startsWith("e:") ? v : spell.get(norm(v)) ?? spell.set(norm(v), v).get(norm(v));
+    for (const e of list) for (const v of new Set(groupVals(e, n).map(one))) (vals.get(v) || vals.set(v, []).get(v)).push(e);
     const keys = [...vals.keys()].sort((a, b) => {
       const ia = info.opts.indexOf(a), ib = info.opts.indexOf(b);
       if (ia >= 0 || ib >= 0) return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
@@ -174,7 +206,8 @@ addRoute("codex", "codex", kind => {
     </div>
     <div class="codex-view">
       <label class="inline">Order <select data-change="codexSort">${Object.entries(SORTS).map(([k, l]) => opt(k, l, CODEX.sort)).join("")}
-        ${sortFields.length ? `<optgroup label="By a field">${sortFields.map(([n, f]) => opt("f:" + n, "By " + f.name.toLowerCase() + (f.type === "number" ? " (highest first)" : ""), CODEX.sort)).join("")}</optgroup>` : ""}</select></label>
+        ${sortFields.length ? `<optgroup label="By a field">${sortFields.map(([n, f]) => opt("f:" + n, `By ${f.name.toLowerCase()} (${SORT_HOW[f.type]})`, CODEX.sort)).join("")}</optgroup>` : ""}</select></label>
+      ${CODEX.sort.startsWith("f:") ? `<button class="btn small ${CODEX.desc ? "on" : ""}" data-act="codexDir" title="${CODEX.desc ? "Reversed: click for the usual way round" : "Reverse the order"}" aria-pressed="${!!CODEX.desc}">⇅ ${CODEX.desc ? "Reversed" : "Reverse"}</button>` : ""}
       <label class="inline">Group by <select data-change="codexGroup">
         ${CODEX.kind ? "" : opt("kind", "Kind", group)}${opt("none", "Nothing", group)}${opt("tag", "Tag", group)}
         ${groupFields.length ? `<optgroup label="A field">${groupFields.map(([n, f]) => opt("f:" + n, f.name, group)).join("")}</optgroup>` : ""}</select></label>
