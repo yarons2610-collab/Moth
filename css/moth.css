@@ -983,3 +983,10 @@ details.field-ed > summary small { font-weight: 400; color: var(--ink-faint); ma
 .img-drop:focus, .img-drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .img-drop-big { font-size: 34px; }
 .img-drop-btns { justify-content: center; margin-top: 12px; }
+/* the writing view's footer stays on one line while you type: the word count
+   and "Saved" keep their width, and long scene names shorten with … */
+.writer-foot { flex-wrap: nowrap; }
+.writer-foot #wc { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.writer-foot #saved { flex: none; display: inline-block; min-width: 4.5em; }
+.writer-foot .sc-nav { min-width: 0; flex: 0 1 auto; max-width: 38%; display: inline-flex; gap: 4px; white-space: nowrap; }
+.writer-foot .sc-nav span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }

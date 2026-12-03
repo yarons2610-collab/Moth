@@ -256,8 +256,8 @@ addRoute("sc", "story", id => {
       : STORY.plain ? `<div class="fmt-host">${fmtBar("togglePlain")}<textarea class="manuscript-ed" data-input="sceneBody" data-id="${sc.id}" placeholder="Write. [[Name]] links to the codex.">${esc(sc.body || "")}</textarea></div>`
       : `<div class="fmt-host">${fmtBar("togglePlain")}<div class="manuscript-ed wysi" contenteditable="true" spellcheck="true" data-sc="${sc.id}" data-ph="Write. [[Name]] links to the codex.">${wysiHtml(sc.body || "")}</div></div>`}
     <div class="writer-foot"><span id="wc">${wcText(sc)}</span><span id="saved" class="muted"></span><span class="spacer"></span>
-      ${prev ? `<a class="btn small" href="#/sc/${prev.sc.id}">← ${esc(prev.sc.title)}</a>` : ""}
-      ${next ? `<a class="btn small" href="#/sc/${next.sc.id}">${esc(next.sc.title)} →</a>` : ""}</div>
+      ${prev ? `<a class="btn small sc-nav" href="#/sc/${prev.sc.id}" title="Previous: ${esc(prev.sc.title)}">← <span>${esc(prev.sc.title)}</span></a>` : ""}
+      ${next ? `<a class="btn small sc-nav" href="#/sc/${next.sc.id}" title="Next: ${esc(next.sc.title)}"><span>${esc(next.sc.title)}</span> →</a>` : ""}</div>
   </div>`, main => {
     const w = $(".wysi", main);
     if (w) return wireWysi(w, md => { sc.body = md; $("#wc").innerHTML = wcText(sc); sceneQuietSave(sc); });
