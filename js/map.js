@@ -497,11 +497,10 @@ function createMap(name) {
       onClose: () => res(made),
       buttons: [{ label: "Blank parchment", act: w => { made = addMap(formVals(w).name, null); } },
         { label: "✏ Draw it", act: w => { made = addMap(formVals(w).name, null); made.drawNow = true; } },
-        { label: "Upload image…", cls: "accent", act: async (w, api) => {
+        // the window stays open (and the promise unanswered) until a picture is chosen
+        { label: "Upload image…", cls: "accent", act: (w, api) => {
           const nm = formVals(w).name;
-          const img = await pickImage(4096);
-          if (img) made = addMap(nm, img);
-          api.close();
+          pickImage(4096).then(img => { if (img) { made = addMap(nm, img); api.close(); } });
           return false;
         } }] });
   });
