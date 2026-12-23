@@ -19,7 +19,7 @@ UI.People = () => {
         <${Btn} kind="quiet" onClick=${() => { s.remove(id); toast(`${c.name || 'Character'} deleted.`, true); }}>Delete<//></div></article>`)}</div>
     <div class="acts"><${Btn} kind="main" icon="plus" onClick=${() => sheet('new')}>New character<//><${Btn} onClick=${() => sheet('paste')}>Paste a sheet<//></div>
     <p class=${'state ' + st.k} role="status">${st.text}${st.k === 'wait' ? '…' : ''}</p>
-    <claude-share></claude-share>
+    <div class="with"><claude-share></claude-share><claude-comment></claude-comment></div>
     ${s.trash.length > 0 && html`<details class="fold"><summary><span><b>Deleted</b><small>${UI.many(s.trash.length, 'sheet')} kept on this device</small></span><${Icon} n="down"/></summary><div class="rows">${s.trash.map(t => html`<div key=${t.id + t.at} class="row"><span><b dir="auto">${t.doc.name || 'Unnamed'}</b><small>${new Date(t.at).toLocaleDateString()}</small></span><${Btn} onClick=${() => { s.bringBack(t.id); toast('Brought back.'); }}>Bring back<//></div>`)}</div></details>`}<//>`;
 };
 }

@@ -152,12 +152,13 @@ details.fold summary .i { transition: transform .2s; } details[open] > summary .
 .track { display: grid; gap: 8px; align-content: start; }
 .track .head { flex-wrap: nowrap; min-height: 44px; } .track .head h3 { flex: none; } .track .head p { flex: 1; line-height: 1.15; }
 .health .head { align-items: baseline; min-height: 0; padding-block: 8px 2px; }
-.boxes { display: flex; flex-wrap: wrap; gap: 6px; }
-.box { width: 38px; display: grid; justify-items: center; color: var(--dim); }
-.box svg { width: 38px; height: 40px; background: var(--night); border: 1.5px solid var(--line); border-radius: 3px 9px 3px 9px; padding: 4px; }
+/* Eight boxes stay on one line down to a 360px phone. */
+.boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(35px, 1fr)); gap: 6px; max-width: calc(var(--n) * 44px - 6px); }
+.box { display: grid; justify-items: center; align-content: start; color: var(--dim); }
+.box svg { width: 100%; height: 40px; background: var(--night); border: 1.5px solid var(--line); border-radius: 3px 9px 3px 9px; padding: 4px; }
 .box path { fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; }
 .box.b svg { background: #57333a; } .box.l svg { background: #8f2430; border-color: var(--haw); } .box.a svg { background: var(--haw2); border-color: var(--warm); }
-.health .acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .health .acts .btn { padding-inline: 4px; font-size: 16px; }
+.health .acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .health .acts .btn { padding-inline: 4px; font-size: clamp(14.5px, 4.1cqi, 16px); }
 .duo { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); padding-block: 6px; }
 .pips { display: flex; }
 .pips button { flex: 1 1 0; max-width: 44px; height: 40px; display: grid; place-items: center start; }
@@ -211,7 +212,8 @@ table { border-collapse: collapse; width: 100%; max-width: 560px; } th, td { pad
 /* ---- characters, guide ---- */
 .cast { display: grid; gap: 12px; } .cast article { background: var(--moss); border-radius: 6px 22px 6px 22px; padding: 14px 18px 8px; } .cast .here { box-shadow: inset 0 0 0 2px var(--bloom); } .cast .open { width: 100%; } .cast h3 { font: 600 28px/1.05 var(--title); overflow-wrap: anywhere; } .cast p { color: var(--dim); } .cast .acts { gap: 2px 18px; }
 .state { color: var(--dim); } .state.bad, .state.look { color: var(--warm); }
-#people claude-share { --claude-background: var(--moss); --claude-color: var(--ink); justify-self: start; }
+/* Claude's own Share and Comment buttons, empty anywhere else. */
+.with { display: flex; gap: 8px; } .with > * { --claude-background: var(--moss); --claude-color: var(--ink); }
 .guide { background: var(--moss); } .steps { display: grid; gap: 2px 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr)); } .step { display: flex; gap: 10px; align-items: start; min-height: 48px; padding-block: 5px; } .step span { display: grid; } .step small { color: var(--dim); } .step.ok .i { color: var(--dew); } .guide .btn { justify-self: start; }
 
 /* ---- the dock: dice tray and pages ---- */
@@ -256,7 +258,7 @@ dialog { color: inherit; }
 
 /* ---- less room ---- */
 @container (max-width: 345px) {
-  .health .acts .btn { font-size: 14.5px; padding-inline: 2px; } button.trait { padding-inline: 5px 2px; } .trait .name { font-size: 14.5px; } .col .dots { gap: 2px; } .clar { gap: 8px; } .clar .btn { padding-inline: 9px; } .clar .head p { display: none; }
+  .health .acts .btn { padding-inline: 2px; } button.trait { padding-inline: 5px 2px; } .trait .name { font-size: 14.5px; } .col .dots { gap: 2px; } .clar { gap: 8px; } .clar .btn { padding-inline: 9px; } .clar .head p { display: none; }
 }
 
 /* ---- more room ---- */
