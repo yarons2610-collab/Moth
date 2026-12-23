@@ -108,7 +108,7 @@ function derived(c) {
   const v = k => val(c, k), out = {};
   const put = (k, base, how) => { const r = apply(c, k, base); out[k] = { v: Math.max(0, r.v), how: r.set ? r.why.join(', ') : [how, ...r.why].join(', ') }; };
   put('size', c.size, `Size ${c.size}`);
-  put('health', v('sta') + c.size, `Stamina ${v('sta')} + Size ${c.size}`);
+  put('health', v('sta') + out.size.v, `Stamina ${v('sta')} + Size ${out.size.v}`);
   const wpMax = v('res') + v('com') - c.wp.lost;
   put('willpower', wpMax, `Resolve ${v('res')} + Composure ${v('com')}${c.wp.lost ? ` − ${c.wp.lost} given up` : ''}`);
   const low = Math.min(v('dex'), v('wits')), ath = c.rules.defense === 'athletics' ? v('athletics') : 0;

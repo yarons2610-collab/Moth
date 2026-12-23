@@ -57,7 +57,7 @@ CTL.MERITS = [
     ['Fighting Style: Two Weapons', '1-4', 'A ladder of maneuvers for a weapon in each hand.'],
     ['Fleet of Foot', '1-3', '+1 Speed per dot.', { mods: [{ s: 'speed', op: '+', n: 'dots' }] }],
     ['Fresh Start', '1', 'Spend an action to move to the top of the Initiative order from the next turn.'],
-    ['Giant', '4', 'Size 6, and one more Health with it.', { mods: [{ s: 'size', op: '+', n: 1 }, { s: 'health', op: '+', n: 1 }] }],
+    ['Giant', '4', 'Size 6, and one more Health with it.', { mods: [{ s: 'size', op: '+', n: 1 }] }],
     ['Gunslinger', '3', 'Fire two pistols in one action.'],
     ['Iron Stamina', '1-3', 'Each dot cancels 1 of the penalty from wounds or fatigue.', { wounds: 'dots' }],
     ['Iron Stomach', '2', 'Eat almost anything, and last longer without food.'],

@@ -2,17 +2,17 @@
 const test = require('node:test'), eq = require('node:assert/strict');
 const CTL = require('./load.js');
 
-/* A made-up Wizened driver, close enough to real play to exercise every rule. */
+/* An invented Wizened motorcyclist, with enough on the sheet to exercise every rule. */
 const driver = over => CTL.normal(CTL.blank({
-  name: 'Test Driver', seeming: 'wizened', kith: 'smith', wyrd: 2, clarity: 4, glamour: 6, making: false,
-  attrs: { int: 5, wits: 3, res: 1, str: 1, dex: 4, sta: 3, pre: 1, man: 1, com: 4 },
-  skills: { crafts: 4, science: 3, athletics: 1, drive: 5, firearms: 3, larceny: 1, intimidation: 3, socialize: 1 },
-  specs: [{ id: 'a', skill: 'crafts', name: 'Tuning' }, { id: 'b', skill: 'drive', name: 'Jump' }],
+  name: 'Test Rider', seeming: 'wizened', kith: 'brewer', wyrd: 2, clarity: 5, glamour: 5, making: false,
+  attrs: { int: 3, wits: 2, res: 3, str: 2, dex: 3, sta: 2, pre: 2, man: 3, com: 2 },
+  skills: { crafts: 2, survival: 2, athletics: 1, drive: 3, weaponry: 2, intimidation: 1, empathy: 2 },
+  specs: [{ id: 'a', skill: 'crafts', name: 'Engines' }, { id: 'b', skill: 'drive', name: 'Motorbikes' }],
   merits: [{ id: 'm', ref: 'crack-driver', name: 'Crack Driver', dots: 3 }],
-  health: { b: 0, l: 2, a: 0 }, wp: { spent: 3 }, rules: { defense: 'athletics' },
+  health: { b: 0, l: 1, a: 0 }, wp: { spent: 1 }, rules: { defense: 'athletics' },
   modes: [
-    { id: 'armor', name: 'In armor', on: false, mods: [{ s: 'dex', op: '+', n: 2 }, { s: 'drive', op: '+', n: 2 }, { s: 'speed', op: '=', n: 15 }, { s: 'size', op: '=', n: 6 }] },
-    { id: 'wheels', name: 'On wheels', on: false, mods: [{ s: 'defense', op: '=', n: 8 }] },
+    { id: 'gear', name: 'Riding gear', on: false, mods: [{ s: 'dex', op: '+', n: 1 }, { s: 'drive', op: '+', n: 1 }, { s: 'speed', op: '=', n: 14 }, { s: 'size', op: '=', n: 6 }] },
+    { id: 'bike', name: 'On the bike', on: false, mods: [{ s: 'defense', op: '=', n: 6 }] },
   ],
   ...over,
 }));
@@ -20,16 +20,24 @@ const P = (parts, over) => CTL.emptyPool({ parts, ...over });
 
 test('derived traits come out as on paper', () => {
   const d = CTL.derived(driver());
-  eq.deepEqual([d.health.v, d.willpower.v, d.defense.v, d.dodge.v, d.speed.v, d.init.v, d.size.v, d.glamour.v, d.perTurn.v], [8, 5, 4, 8, 10, 8, 5, 11, 2]);
+  eq.deepEqual([d.health.v, d.willpower.v, d.defense.v, d.dodge.v, d.speed.v, d.init.v, d.size.v, d.glamour.v, d.perTurn.v], [7, 5, 3, 6, 10, 5, 5, 11, 2]);
   const classic = driver(); classic.rules.defense = 'classic';
-  eq.equal(CTL.derived(classic).defense.v, 3);
+  eq.equal(CTL.derived(classic).defense.v, 2);
 });
 
-test('modes change traits while they are on, and leave Health alone', () => {
+test('modes change traits while they are on, and Health follows Size', () => {
   const c = driver(); c.modes[0].on = true; c.modes[1].on = true;
   const d = CTL.derived(c);
-  eq.deepEqual([d.speed.v, d.size.v, d.defense.v, d.init.v, d.health.v], [15, 6, 8, 10, 8]);
-  eq.equal(CTL.pool(c, P(['dex', 'drive'])).total, 13);
+  eq.deepEqual([d.speed.v, d.size.v, d.defense.v, d.init.v, d.health.v], [14, 6, 6, 6, 8]);
+  eq.equal(CTL.wounds(c).left, 7);
+  eq.equal(CTL.pool(c, P(['dex', 'drive'])).total, 8);
+});
+
+test('being bigger brings Health with it, once', () => {
+  const giant = driver({ merits: [{ id: 'g', ref: 'giant', name: 'Giant', dots: 4 }] });
+  eq.deepEqual([CTL.derived(giant).size.v, CTL.derived(giant).health.v], [6, 8]);
+  const ogre = driver({ seeming: 'ogre', kith: 'gargantuan', wyrd: 3 }); ogre.scene.gargantuan = true;
+  eq.deepEqual([CTL.derived(ogre).size.v, CTL.derived(ogre).health.v], [8, 10]);
 });
 
 test('damage fills, spills over and heals in the right order', () => {
@@ -44,18 +52,18 @@ test('damage fills, spills over and heals in the right order', () => {
 
 test('wound penalties start three boxes from the end', () => {
   const pen = (n, over) => CTL.wounds(driver({ health: { b: n, l: 0, a: 0 }, ...over })).pen;
-  eq.deepEqual([5, 6, 7, 8].map(n => pen(n)), [0, 1, 2, 3]);
-  eq.equal(pen(8, { merits: [{ id: 'x', ref: 'iron-stamina', name: 'Iron Stamina', dots: 2 }] }), 1);
+  eq.deepEqual([4, 5, 6, 7].map(n => pen(n)), [0, 1, 2, 3]);
+  eq.equal(pen(7, { merits: [{ id: 'x', ref: 'iron-stamina', name: 'Iron Stamina', dots: 2 }] }), 1);
 });
 
 test('unskilled penalties follow the seeming', () => {
   const total = (seeming, parts, over) => CTL.pool(driver({ seeming, kith: '', ...over }), P(parts)).total;
-  eq.equal(total('wizened', ['pre', 'persuasion']), 1 - 2);
-  eq.equal(total('fairest', ['pre', 'persuasion']), 1);
-  eq.equal(total('ogre', ['pre', 'persuasion']), 1 - 1);
-  eq.equal(total('wizened', ['int', 'occult']), 5 - 3);
-  eq.equal(total('beast', ['int', 'occult']), 5 - 4);
-  eq.equal(total('ogre', ['dex', 'stealth']), 4 - 1);
+  eq.equal(total('wizened', ['pre', 'persuasion']), 2 - 2);
+  eq.equal(total('fairest', ['pre', 'persuasion']), 2);
+  eq.equal(total('ogre', ['pre', 'persuasion']), 2 - 1);
+  eq.equal(total('wizened', ['int', 'occult']), 3 - 3);
+  eq.equal(total('beast', ['int', 'occult']), 3 - 4);
+  eq.equal(total('ogre', ['dex', 'stealth']), 3 - 1);
 });
 
 test('seeming gifts and curses change the again rule', () => {
@@ -74,16 +82,16 @@ test('seeming gifts and curses change the again rule', () => {
 test('options add dice only when they are on', () => {
   const c = driver();
   const q = CTL.pool(c, P(['dex', 'drive']));
-  eq.deepEqual(q.options.map(o => [o.label, o.dice, o.on]), [['Jump', 1, false], ['Crack Driver: only driving', 4, false]]);
+  eq.deepEqual(q.options.map(o => [o.label, o.dice, o.on]), [['Motorbikes', 1, false], ['Crack Driver: only driving', 2, false]]);
   const on = Object.fromEntries(q.options.map(o => [o.key, true]));
-  eq.equal(CTL.pool(c, P(['dex', 'drive'], { on })).total, 14);
-  eq.equal(CTL.pool(c, P(['dex', 'drive'], { on, wp: true, mod: -2 })).total, 15);
+  eq.equal(CTL.pool(c, P(['dex', 'drive'], { on })).total, 9);
+  eq.equal(CTL.pool(c, P(['dex', 'drive'], { on, wp: true, mod: -2 })).total, 10);
 });
 
 test('Contracts cost Glamour, and the catch waives it', () => {
   const c = driver(), a = CTL.contractOf('artifice').clauses;
   const p = P(a[0].pool, { contract: true, cost: { g: a[0].g, wp: a[0].wp } });
-  eq.deepEqual([CTL.pool(c, p).total, CTL.pool(c, p).cost], [6, { g: 1, wp: 0 }]);
+  eq.deepEqual([CTL.pool(c, p).total, CTL.pool(c, p).cost], [4, { g: 1, wp: 0 }]);
   eq.deepEqual(CTL.pool(c, { ...p, free: true }).cost, { g: 0, wp: 0 });
   const p3 = CTL.pool(c, P(a[2].pool, { contract: true, cost: { g: 3, wp: 0 } }));
   eq.match(p3.warn[0], /2 turns/);
@@ -99,8 +107,8 @@ test('Glamour adds dice only where the seeming allows it, up to the limit for a 
 
 test('low Clarity dulls the senses, high Clarity sharpens them', () => {
   const at = clarity => CTL.derived(driver({ clarity })).notice.v;
-  eq.deepEqual([9, 7, 6, 5, 4, 3, 1].map(at), [9, 7, 7, 6, 6, 5, 4]);
-  eq.equal(CTL.pool(driver(), P(['wits', 'com'])).total, 6);
+  eq.deepEqual([9, 7, 6, 5, 4, 3, 1].map(at), [6, 4, 4, 3, 3, 2, 1]);
+  eq.equal(CTL.pool(driver(), P(['wits', 'com'])).total, 3);
 });
 
 test('dice: successes, rerolls, rote and chance', () => {

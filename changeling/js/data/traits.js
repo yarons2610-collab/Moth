@@ -120,7 +120,7 @@ CTL.KITHS = {
   cyclopean: { of: 'ogre', name: 'Cyclopean', gift: 'Smell the Blood', text: '8-again on Wits pools to notice things.', fx: [{ both: ['wits', 'com'], again: 8 }] },
   farwalker: { of: 'ogre', name: 'Farwalker', gift: 'The Elusive Gift', text: '9-again on Stealth and Survival. 1 Glamour rerolls a failure.', fx: [{ skills: ['stealth', 'survival'], again: 9 }] },
   gargantuan: { of: 'ogre', name: 'Gargantuan', gift: 'Spurious Stature', text: '1 Glamour adds Wyrd to Size, and so to Health, for a scene. Shrinking back deals 1 lethal.',
-    powers: [{ id: 'gargantuan', name: 'Spurious Stature', g: 1, mods: [{ s: 'size', op: '+', n: 'wyrd' }, { s: 'health', op: '+', n: 'wyrd' }], text: 'Size and Health raised by Wyrd. Take 1 lethal when it ends.' }] },
+    powers: [{ id: 'gargantuan', name: 'Spurious Stature', g: 1, mods: [{ s: 'size', op: '+', n: 'wyrd' }], text: 'Size and Health raised by Wyrd. Take 1 lethal when it ends.' }] },
   gristlegrinder: { of: 'ogre', name: 'Gristlegrinder', gift: 'Terrible Teeth', text: 'In a grapple, bite as a 2 lethal weapon.' },
   stonebones: { of: 'ogre', name: 'Stonebones', gift: 'Obdurate Skin', text: 'Once a day, 1 Glamour adds Wyrd to armor for a scene, with −1 on Dexterity rolls. Above Wyrd 1, Defense drops by 1 for every two dots.',
     fx: [{ attrs: ['dex'], dice: -1, scene: 'stonebones' }],

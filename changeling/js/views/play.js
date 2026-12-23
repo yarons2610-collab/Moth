@@ -6,7 +6,7 @@ const { useState } = UI;
 /* ---- modes and gifts ---- */
 const STAT = { defense: 'Defense', dodge: 'Dodge', speed: 'Speed', size: 'Size', init: 'Initiative', armor: 'Armor', ballistic: 'Bulletproof armor', health: 'Health', willpower: 'Willpower' };
 UI.statName = k => STAT[k] || CTL.TRAIT[k]?.name || k;
-const modText = m => (m.mods || []).map(x => `${UI.statName(x.s)} ${x.op === '=' ? x.n : signed(x.op === '-' ? -x.n : +x.n)}`).join(', ');
+const modText = m => (m.mods || []).map(x => `${UI.statName(x.s)}\u00a0${x.op === '=' ? x.n : signed(x.op === '-' ? -x.n : +x.n)}`).join(', ');
 
 function Modes({ c }) {
   const flip = m => ed(`${m.on ? 'Leave' : 'Enter'} ${m.name}`, d => { const x = d.modes.find(y => y.id === m.id); x.on = !x.on; });
@@ -37,7 +37,7 @@ function Health({ c }) {
     ed('Change a wound', d => { d.health[k]--; if (k === 'b') d.health.l++; if (k === 'l') d.health.a++; });
   };
   return html`<div class="track health"><div class="head"><h3>Health</h3><p>${w.state || html`<b>${w.left}</b> of ${w.max} left${w.pen ? `, wounds ${signed(-w.pen)}` : ''}`}</p></div>
-    <div class="boxes" style=${`--n:${slots}`}>${Array.from({ length: slots }, (_, i) => { const k = marks[i], pen = 3 - (slots - 1 - i); return html`<button key=${i} class=${cx('box', k)} aria-label=${`Box ${i + 1}: ${k ? WOUND[k] : 'free'}`} onClick=${() => tap(i)}><svg viewBox="0 0 32 32" aria-hidden="true">${k && html`<path d=${MARK[k]}/>`}</svg>${pen > 0 && slots > 2 && html`<small>−${pen}</small>`}</button>`; })}</div>
+    <div class=${cx('boxes', slots > 9 && 'two')} style=${`--n:${slots};--half:${Math.ceil(slots / 2)}`}>${Array.from({ length: slots }, (_, i) => { const k = marks[i], pen = 3 - (slots - 1 - i); return html`<button key=${i} class=${cx('box', k)} aria-label=${`Box ${i + 1}: ${k ? WOUND[k] : 'free'}`} onClick=${() => tap(i)}><svg viewBox="0 0 32 32" aria-hidden="true">${k && html`<path d=${MARK[k]}/>`}</svg>${pen > 0 && slots > 2 && html`<small>−${pen}</small>`}</button>`; })}</div>
     <div class="acts"><button class="btn" onClick=${() => hit('b')}>Bashing</button><button class="btn" onClick=${() => hit('l')}>Lethal</button><button class="btn" onClick=${() => hit('a')}>Aggravated</button>
       <button class="btn" disabled=${!marks.length} onClick=${() => ed('Heal', d => { d.health = CTL.heal(d.health); })}>Heal 1</button></div></div>`;
 }
